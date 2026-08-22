@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Schul-Dashboard</title>
+<style>
+  :root{
+    --bg: #14181f;
+    --panel: #1c222c;
+    --panel-edge: #2a3140;
+    --ink: #eef1f6;
+    --ink-dim: #93a0b4;
+    --amber: #e8a33d;
+    --teal: #4fb8af;
+    --rule: #323a48;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{
+    width:100%;height:100%;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    overflow:hidden;
+  }
+  #app{
+    display:flex;
+    flex-direction:column;
+    width:100vw;height:100vh;
+  }
+
+  .dots span{
+    width:10px;height:10px;border-radius:50%;
+    background:var(--rule);
+    transition:background .4s;
+  }
+  .dots span.active{ background:var(--amber); }
+
+  #pages{ position:relative; flex:1; min-height:0; }
+  .page{
+    position:absolute; inset:0;
+    display:flex;
+    flex-direction:column;
+    padding:16px;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .8s ease;
+  }
+  .page.active{ opacity:1; pointer-events:auto; }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--panel-edge);
+    border-radius:10px;
+    padding:14px 16px;
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+    flex:1;
+  }
+  .panel h2{
+    font-size:1.15rem;
+    font-weight:600;
+    color:var(--amber);
+    text-transform:uppercase;
+    letter-spacing:1.5px;
+    margin-bottom:12px;
+    flex-shrink:0;
+  }
+  .panel h2.teal{ color:var(--teal); }
+  .panel iframe{
+    width:100%; height:100%;
+    border:0; border-radius:8px;
+    background:#fff;
+  }
+  .panel .scroll{
+    flex:1; min-height:0; overflow:hidden;
+  }
+
+  .status-msg{ color:var(--ink-dim); font-size:0.95rem; }
+
+  #gear{
+    position:fixed; bottom:14px; right:16px;
+    width:34px;height:34px;
+    border-radius:50%;
+    background:var(--panel);
+    border:1px solid var(--panel-edge);
+    color:var(--ink-dim);
+    display:flex;align-items:center;justify-content:center;
+    font-size:1.1rem; cursor:pointer;
+    opacity:0.35; transition:opacity .3s;
+    z-index:50;
+  }
+  #gear:hover{ opacity:1; }
+  #settings{
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.6);
+    display:none;
+    align-items:center; justify-content:center;
+    z-index:100;
+  }
+  #settings.open{ display:flex; }
+  #settings .box{
+    background:var(--panel);
+    border:1px solid var(--panel-edge);
+    border-radius:14px;
+    padding:28px 32px;
+    width:320px;
+  }
+  #settings h3{ margin-bottom:16px; font-size:1.2rem; }
+  #settings label{ display:block; font-size:0.85rem; color:var(--ink-dim); margin:10px 0 4px; }
+  #settings input{
+    width:100%; padding:8px 10px;
+    background:#0f131a; border:1px solid var(--panel-edge);
+    border-radius:8px; color:var(--ink); font-size:1rem;
+  }
+  #settings .row{ display:flex; gap:10px; margin-top:20px; }
+  #settings button{
+    flex:1; padding:10px; border:0; border-radius:8px;
+    font-size:0.95rem; cursor:pointer;
+  }
+  #settings .save{ background:var(--amber); color:#1a1a1a; font-weight:600; }
+  #settings .close{ background:transparent; color:var(--ink-dim); border:1px solid var(--panel-edge)!important; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div id="pages">
+    <!-- Seite 1: Kalender -->
+    <div class="page active" id="page-0">
+      <div class="panel">
+        <h2>Kalender</h2>
+        <iframe src="https://calendar.google.com/calendar/embed?src=4a6qucjejjqno9ov466umt8i50%40group.calendar.google.com&ctz=Europe%2FBerlin&mode=AGENDA&showTitle=0&showNav=0&showDate=0&showPrint=0&showTabs=0&showCalendars=0&showTz=0"></iframe>
+      </div>
+    </div>
+
+    <!-- Seite 2: Wetter -->
+    <div class="page" id="page-1">
+      <div class="panel" style="align-items:center;justify-content:center;">
+        <iframe width="300" height="365" name="FC3" style="border:1px solid;border-color:transparent;border-radius:10px;" src="https://api.wetteronline.de/wetterwidget?gid=10147&modeid=FC3&seourl=hamburg/rahlstedt&locationname=Rahlstedt&lang=de"></iframe>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="dots" id="dots" style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:40;">
+  <span id="dot-0" class="active"></span>
+  <span id="dot-1"></span>
+</div>
+
+<div id="gear" onclick="document.getElementById('settings').classList.add('open')">⚙</div>
+<div id="settings">
+  <div class="box">
+    <h3>Einstellungen</h3>
+    <label>Sekunden pro Seite</label>
+    <input type="number" id="rotate-seconds" min="3" max="60">
+    <div class="row">
+      <button class="close" onclick="document.getElementById('settings').classList.remove('open')">Schließen</button>
+      <button class="save" onclick="saveSettings()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let rotateSeconds = parseInt(localStorage.getItem('rotateSeconds')) || 10;
+let current = 0;
+const pages = [document.getElementById('page-0'), document.getElementById('page-1')];
+const dots  = [document.getElementById('dot-0'), document.getElementById('dot-1')];
+let rotateTimer;
+
+function showPage(i){
+  pages[current].classList.remove('active');
+  dots[current].classList.remove('active');
+  current = i;
+  pages[current].classList.add('active');
+  dots[current].classList.add('active');
+}
+function startRotation(){
+  if(rotateTimer) clearInterval(rotateTimer);
+  rotateTimer = setInterval(()=> showPage((current + 1) % pages.length), rotateSeconds * 1000);
+}
+startRotation();
+
+document.getElementById('rotate-seconds').value = rotateSeconds;
+
+function saveSettings(){
+  const secs = parseInt(document.getElementById('rotate-seconds').value) || 10;
+  localStorage.setItem('rotateSeconds', secs);
+  rotateSeconds = secs;
+  startRotation();
+  document.getElementById('settings').classList.remove('open');
+}
+
+setInterval(()=>{
+  const n = new Date();
+  if(n.getHours() === 3 && n.getMinutes() === 0) location.reload();
+}, 60 * 1000);
+</script>
+
+</body>
+</html>
